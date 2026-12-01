@@ -161,7 +161,7 @@ export interface VesselRegistration {
 
   /**
    * OPTIONAL per-shape answer: the shape of the row a call of the shape answers with, declared by the vessel that owns
-   * it (git_diff answers a gitDiff, for instance). What is needed to make a row of some shape is then data a reader can
+   * it (a tool call answers an output shape, for instance). What is needed to make a row of some shape is then data a reader can
    * follow (the walk's skip names the call that makes what a step still needs), not prose. Kept only for shapes in
    * `shapes`, each a plain shape name (sanitizeShapeAnswers).
    */
@@ -178,7 +178,7 @@ export interface VesselRegistration {
 
   /**
    * OPTIONAL per-shape consumes: the rows a call of the shape takes, declared by the vessel that owns it, each a shape
-   * and the pointer fields bound from that row's fields (git_commit takes a fileEditResult, its cwd bound from the row's
+   * and the pointer fields bound from that row's fields (a downstream call takes an upstream result, its key bound from the row's
    * cwd). Beside shape_answers (what a call makes) it is the other half of the edge a reader chains over: which call takes
    * what the last call made, as data, not prose. Kept only for shapes in `shapes` (sanitizeShapeConsumes).
    */

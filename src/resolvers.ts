@@ -134,7 +134,7 @@ export async function resolveVesselCapability(
   // verify-suite or staged vessel copy booted with an ephemeral PORT) can
   // register under a shared shape and die, leaving a row whose endpoint refuses
   // every connection while its lastSeen stays fresh — measured three times in
-  // one day on fileContent/codeSearchResult (ports 21016, 26305, 28353), each
+  // one day on two read shapes (ports 21016, 26305, 28353), each
   // time blinding fleet-wide compose grounding (0-byte refusals) until an
   // operator restarted the real owner. Rather than trusting registration
   // recency, probe the FIRST local-HTTP candidate with a cheap bounded request

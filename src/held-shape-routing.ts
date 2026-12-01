@@ -33,11 +33,15 @@ export type HeldPick<R extends RoutableRow> =
   | { kind: "refused"; reason: string; mismatched: string[] }
 
 /** The pick for a shape that some candidate pins as held data; `not_held` leaves the existing selector in charge. */
-export function pickHeldShapeProducer<R extends RoutableRow>(shape: string, candidates: readonly R[]): HeldPick<R> {
+export function pickHeldShapeProducer<R extends RoutableRow>(shape: string, candidates: readonly R[], targetVesselId?: string): HeldPick<R> {
   const pinned = candidates.filter((c) => c.shape_policies?.[shape]?.distribution_policy === HELD)
   if (pinned.length === 0) return { kind: "not_held" }
   // Rows that serve the same shape but advertise it as interchangeable while another producer holds its data.
   const mismatched = candidates.filter((c) => !c.shape_policies?.[shape] && policyForShape(c, shape) !== HELD).map((c) => c.vesselId)
+  if (targetVesselId !== undefined) {
+    const explicit = pinned.find((c) => c.vesselId === targetVesselId && (isHolderRow(c, shape) || isDirect(c)))
+    if (explicit) return { kind: "held", target: explicit, reason: "held shape: explicit target holder", mismatched }
+  }
   const local = pinned.find(isDirect)
   if (local) return { kind: "held", target: local, reason: "held shape: the local holder row", mismatched }
   // No local producer (a profile with no dev-vessel, e.g. surface or hub-minimal): reach the HOLDER itself, i.e. the one
