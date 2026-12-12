@@ -460,7 +460,7 @@ export function createServer() {
         // from the field OR metadata.duplicate_policy); fall back to raw metadata for
         // any row written before normalization.
         const policyOf = (v: (typeof candidates)[number]) => String(v.distribution_policy ?? ((v.metadata ?? {}) as Record<string, unknown>).duplicate_policy ?? "stateless");
-        const rawPtr = pointer as Record<string, unknown>
+        const rawPtr = pointer as unknown as Record<string, unknown>
         const targetVesselId = typeof rawPtr.vessel_id === "string" && rawPtr.vessel_id.trim() !== ""
           ? rawPtr.vessel_id.trim()
           : typeof rawPtr.target_vessel_id === "string" && rawPtr.target_vessel_id.trim() !== ""
@@ -479,6 +479,16 @@ export function createServer() {
         if (held.kind !== "held" && targetVesselId !== undefined && !preferredAuthoritative && !firstPolicyOwner) {
           explicitTarget = candidates.find((v) => v.vesselId === targetVesselId)
           if (!explicitTarget) {
+            if (targetVesselId.includes("@")) {
+              if (isStateChangingShape(pointer.type) && !callerMayWrite(auth)) {
+                console.warn(`[discovery] refused forward of ${pointer.type} to ${targetVesselId}: caller_lacks_write_scope`)
+                return c.json({ error: "caller_lacks_write_scope", shape: pointer.type, detail: "a state-changing shape targeted at a peer vessel requires write or admin scope" }, 403)
+              }
+              const depth = parseInt(c.req.header("X-Discovery-Depth") ?? "0", 10) || 0
+              const about = `shape=${JSON.stringify(String(pointer.type))} target=${JSON.stringify(targetVesselId)}`
+              const peerHit = await forwardResolveToPeers({ ...(pointer as unknown as Record<string, unknown>), _fedTargetVessel: targetVesselId } as unknown as DiscoveryPointer, depth, c.req.header("Authorization"), auth?.orgId, about)
+              if (peerHit) return c.json(peerHit.body as Record<string, unknown>, peerHit.status as 200)
+            }
             return c.json({ error: "Target vessel not serving shape", shape: pointer.type, vessel_id: targetVesselId, unserved: pointer.type }, 404)
           }
         }
@@ -529,7 +539,11 @@ export function createServer() {
       // is set, so single-substrate behaviour is unchanged.
       if (pointer.type === "vesselCapability") {
         const cap = content as { vessels?: Array<Record<string, unknown>>; found?: boolean }
-        if (!cap.vessels || cap.vessels.length === 0 || PEER_FANOUT_MODE === "union") {
+        const capShape = String((pointer as { shape?: unknown }).shape ?? "")
+        const includeFed = (pointer as { include_federated?: unknown }).include_federated === true
+        const isNodeLocalShape = /^(uiViewState|uiView_write|surface_watch|fs_|code_|bounded_shell|git_|record_read|record_write|walk_trees_reclaim|trace_compile|gap_recheck|walk_failure_detect)/.test(capShape)
+        const hasHealthyDirectLocal = (cap.vessels ?? []).some((v) => !String(v.vesselId ?? "").includes("@") && v.protocol !== "libp2p")
+        if (!cap.vessels || cap.vessels.length === 0 || (PEER_FANOUT_MODE === "union" && (!isNodeLocalShape || !hasHealthyDirectLocal || includeFed))) {
           const depth = parseInt(c.req.header("X-Discovery-Depth") ?? "0", 10) || 0
           const peerVessels = await forwardToPeers(pointer as DiscoveryPointer, depth, c.req.header("Authorization"))
           if (peerVessels.length > 0) {
