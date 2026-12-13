@@ -255,7 +255,8 @@ export function stampPeerRow(v: Record<string, unknown>, peer: string): Record<s
 // before any peer is chosen or contacted unless the caller's OWN validated scopes carry write or admin. Fail closed:
 // no auth context or no scopes refuses. Read shapes forward exactly as before; a local producer still receives the
 // caller's own header and judges it itself. Exported for tests.
-export const isStateChangingShape = (shape: string): boolean => shape.endsWith("_write")
+const STATE_CHANGING_SHAPES = new Set(["fs_write", "fs_edit", "code_replace_lines", "code_insert_after_line", "code_add_import", "git_commit", "git_land", "git_worktree", "shape_bind", "record_write", "bounded_shell", "shell", "bash"])
+export const isStateChangingShape = (shape: string): boolean => shape.endsWith("_write") || STATE_CHANGING_SHAPES.has(shape)
 export function callerMayWrite(auth: { scopes?: unknown } | undefined): boolean {
   const scopes = Array.isArray(auth?.scopes) ? (auth!.scopes as unknown[]) : []
   return scopes.includes("write") || scopes.includes("admin")
@@ -541,7 +542,7 @@ export function createServer() {
         const cap = content as { vessels?: Array<Record<string, unknown>>; found?: boolean }
         const capShape = String((pointer as { shape?: unknown }).shape ?? "")
         const includeFed = (pointer as { include_federated?: unknown }).include_federated === true
-        const isNodeLocalShape = /^(uiViewState|uiView_write|surface_watch|fs_|code_|bounded_shell|git_|record_read|record_write|walk_trees_reclaim|trace_compile|gap_recheck|walk_failure_detect)/.test(capShape)
+        const isNodeLocalShape = /^(uiViewState|uiView_write|surface_watch|target_watch|target_probe|target_inspect|shape_bind|fs_|code_|bounded_shell|shell|bash|git_|record_read|record_write|walk_trees_reclaim|trace_compile|gap_check|gap_recheck|walk_failure_detect|posterior_drift_check)/.test(capShape)
         const hasHealthyDirectLocal = (cap.vessels ?? []).some((v) => !String(v.vesselId ?? "").includes("@") && v.protocol !== "libp2p")
         if (!cap.vessels || cap.vessels.length === 0 || (PEER_FANOUT_MODE === "union" && (!isNodeLocalShape || !hasHealthyDirectLocal || includeFed))) {
           const depth = parseInt(c.req.header("X-Discovery-Depth") ?? "0", 10) || 0

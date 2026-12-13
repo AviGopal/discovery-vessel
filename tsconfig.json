@@ -16,5 +16,5 @@
     "noImplicitOverride": true
   },
   "include": ["src/**/*.ts", "index.ts"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "exclude": ["node_modules", "dist"]
 }

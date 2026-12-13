@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": false,
+    "noEmit": true,
+    "rootDir": ".."
+  },
+  "include": ["./**/*.ts"]
+}
