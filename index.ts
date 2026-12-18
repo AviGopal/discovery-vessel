@@ -11,9 +11,10 @@ import { setClientObserver, validateApiKeyNow } from "./src/middleware/auth"
 import { clientObserver, writeConnectedVia } from "./src/client-connected"
 import { servedAgainVia, setServedAgain } from "./src/served-again"
 import { selfVesselId } from "./src/peer-set-source"
+import { resolveDiscoveryHost } from "./src/config"
 
 const PORT = parseInt(process.env.DISCOVERY_PORT ?? process.env.PORT ?? "8080", 10)
-const HOST = process.env.DISCOVERY_HOST ?? "127.0.0.1"
+const HOST = resolveDiscoveryHost()
 
 // Handle graceful shutdown
 async function shutdown(signal: string) {
